@@ -1,4 +1,6 @@
 Trình tự tạo user
 
+- Trưởng họ tạo mem, sau này nó tự tạo member + login mới
+ -> Trưởnghojoj sẽ tự tạo 1 tài khoản mem( + tk login ) -> giới hn số lượng khi miễn phí, mowr rộng khi nạp tiền
 
 

@@ -5,107 +5,32 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
-	"unicode"
 )
 
-func ValidateEmailAndUsernameAndPasswordDetail(email string, username string, password string) models.ValidationResult {
-	fmt.Println("ValidateEmailOrUsernameAndPasswordDetail: email, username, password: ", email, password)
-	// Kiểm tra trống
+func CheckValidPhoneOrEmailDetail(phoneOrEmail string) models.ValidationResult {
+	if strings.TrimSpace(phoneOrEmail) == "" {
+		return models.ValidationResult{
+			IsValid: false,
+			Message: "Số điện thoại hoặc email không được để trống",
+			Field:   "phoneOrEmail",
+		}
+	}
+	if strings.Contains(phoneOrEmail, "@") {
+		return CheckValidEmail(phoneOrEmail)
+	}
+	return CheckValidPhone(phoneOrEmail)
+
+}
+
+func CheckValidUsername(username string) models.ValidationResult {
 	if strings.TrimSpace(username) == "" {
 		return models.ValidationResult{
 			IsValid: false,
-			Message: "Username không được để trống",
-			Field:   "emailOrUsername",
-		}
-	}
-	if strings.TrimSpace(email) == "" {
-		return models.ValidationResult{
-			IsValid: false,
-			Message: "Username không được để trống",
-			Field:   "emailOrUsername",
+			Message: "Tên đăng nhập không được để trống",
+			Field:   "username",
 		}
 	}
 
-	if strings.TrimSpace(password) == "" {
-		return models.ValidationResult{
-			IsValid: false,
-			Message: "Mật khẩu không được để trống",
-			Field:   "password",
-		}
-	}
-
-	// Kiểm tra email
-	if !isValidEmail(email) {
-		return models.ValidationResult{
-			IsValid: false,
-			Message: "Email không hợp lệ. Vui lòng nhập đúng định dạng email",
-			Field:   "email",
-		}
-	}
-
-	// Validate username
-	if result := isValidUsernameDetail(username); !result.IsValid {
-		return result
-	}
-
-	// Kiểm tra password
-	if result := isValidPasswordDetail(password); !result.IsValid {
-		return result
-	}
-
-	return models.ValidationResult{
-		IsValid: true,
-		Message: "Thông tin đăng nhập hợp lệ",
-	}
-}
-func ValidateUsernameOrEmailAndPasswordDetail(emailOrUsername string, password string) models.ValidationResult {
-	fmt.Println("ValidateUsernameOrEmailAndPasswordDetail: ", emailOrUsername, password)
-	// Kiểm tra trống
-	if strings.TrimSpace(emailOrUsername) == "" {
-		return models.ValidationResult{
-			IsValid: false,
-			Message: "Email hoặc username không được để trống",
-			Field:   "emailOrUsername",
-		}
-	}
-
-	if strings.TrimSpace(password) == "" {
-		return models.ValidationResult{
-			IsValid: false,
-			Message: "Mật khẩu không được để trống",
-			Field:   "password",
-		}
-	}
-
-	// Kiểm tra email hoặc username
-	if strings.Contains(emailOrUsername, "@") {
-		// Validate email
-		if !isValidEmail(emailOrUsername) {
-			return models.ValidationResult{
-				IsValid: false,
-				Message: "Email không hợp lệ. Vui lòng nhập đúng định dạng email",
-				Field:   "email",
-			}
-		}
-	} else {
-		// Validate username
-		if result := isValidUsernameDetail(emailOrUsername); !result.IsValid {
-			return result
-		}
-	}
-
-	// Kiểm tra password
-	if result := isValidPasswordDetail(password); !result.IsValid {
-		return result
-	}
-
-	return models.ValidationResult{
-		IsValid: true,
-		Message: "Thông tin đăng nhập hợp lệ",
-	}
-}
-
-func isValidUsernameDetail(username string) models.ValidationResult {
 	// Kiểm tra độ dài
 	if len(username) < 6 {
 		return models.ValidationResult{
@@ -149,22 +74,74 @@ func isValidUsernameDetail(username string) models.ValidationResult {
 	}
 }
 
-// Kiểm tra email hợp lệ
-func isValidEmail(email string) bool {
+func CheckValidPhone(phone string) models.ValidationResult {
+	// Kiểm tra không được để trống
+	if strings.TrimSpace(phone) == "" {
+		return models.ValidationResult{
+			IsValid: false,
+			Message: "Số điện thoại không được để trống",
+			Field:   "phone",
+		}
+	}
+
+	// Regex kiểm tra 10 chữ số (không giới hạn đầu số)
+	regexPattern := `^[0-9]{10}$`
+
+	match, _ := regexp.MatchString(regexPattern, phone)
+
+	if !match {
+		if len(phone) != 10 {
+			return models.ValidationResult{
+				IsValid: false,
+				Message: "Số điện thoại phải có 10 ký tự",
+				Field:   "phone",
+			}
+		}
+
+		// Nếu đúng 10 ký tự nhưng không match regex -> có ký tự không phải số
+		return models.ValidationResult{
+			IsValid: false,
+			Message: "Số điện thoại chỉ được chứa ký tự số",
+			Field:   "phone",
+		}
+	}
+
+	return models.ValidationResult{
+		IsValid: true,
+		Message: "Số điện thoại hợp lệ",
+	}
+}
+
+func CheckValidEmail(email string) models.ValidationResult {
+
+	if strings.TrimSpace(email) == "" {
+		return models.ValidationResult{
+			IsValid: false,
+			Message: "Email không được để trống",
+			Field:   "email",
+		}
+	}
 	// Regex kiểm tra email
 	emailRegex := regexp.MustCompile(`^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$`)
 
-	// Kiểm tra độ dài
-	if len(email) < 5 || len(email) > 254 {
-		return false
+	if emailRegex.MatchString(email) {
+		return models.ValidationResult{
+			IsValid: true,
+			Message: "Email hợp lệ",
+			Field:   "email",
+		}
 	}
 
-	// Kiểm tra format
-	return emailRegex.MatchString(email)
+	return models.ValidationResult{
+		IsValid: true,
+		Message: "Email hợp lệ",
+		Field:   "email",
+	}
 }
 
-func isValidPasswordDetail(password string) models.ValidationResult {
+func CheckValidPassword(password string) models.ValidationResult {
 	// Kiểm tra độ dài
+	fmt.Println("CheckValidPassword: ", password)
 	if len(password) < 8 {
 		return models.ValidationResult{
 			IsValid: false,
@@ -182,27 +159,11 @@ func isValidPasswordDetail(password string) models.ValidationResult {
 		}
 	}
 
-	var (
-		hasUpper   = false
-		hasLower   = false
-		hasNumber  = false
-		hasSpecial = false
-	)
-
-	specialChars := "!@#$%^&*()_+-=[]{}|;:,.<>?"
-
-	for _, char := range password {
-		switch {
-		case unicode.IsUpper(char):
-			hasUpper = true
-		case unicode.IsLower(char):
-			hasLower = true
-		case unicode.IsNumber(char):
-			hasNumber = true
-		case strings.ContainsRune(specialChars, char):
-			hasSpecial = true
-		}
-	}
+	// Regex kiểm tra các điều kiện
+	hasUpper := regexp.MustCompile(`[A-Z]`).MatchString(password)
+	hasLower := regexp.MustCompile(`[a-z]`).MatchString(password)
+	hasNumber := regexp.MustCompile(`[0-9]`).MatchString(password)
+	hasSpecial := regexp.MustCompile(`[!@#$%^&*()_+\-=\[\]{}|;:,.<>?/\\~` + "`" + `"']`).MatchString(password)
 
 	if !hasUpper {
 		return models.ValidationResult{
@@ -231,7 +192,7 @@ func isValidPasswordDetail(password string) models.ValidationResult {
 	if !hasSpecial {
 		return models.ValidationResult{
 			IsValid: false,
-			Message: "Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt (!@#$%^&*()_+-=[]{}|;:,.<>?)",
+			Message: "Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt",
 			Field:   "password",
 		}
 	}
